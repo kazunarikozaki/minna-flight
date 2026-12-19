@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a4a94">
+<title>みんなのフライト</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10161f);--ink:light-dark(#111a24,#eef3f8);--dim:light-dark(#56616d,#a3afbc);--line:light-dark(#e3e7eb,#26303c);--sea:light-dark(#0f5fb8,#0c3f7c);--land:light-dark(#5fa3e6,#2c6cb0);--sky:light-dark(#0a4a94,#082c58);--sign:#ffd500;--ok:light-dark(#0b5fb0,#7cb9f5);--bad:light-dark(#b3261e,#ff9389)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 "Zen Kaku Gothic New","Noto Sans CJK JP",sans-serif;display:grid;grid-template-rows:44% minmax(0,1fr);overflow:hidden}
+b,.n{font-family:"Barlow Semi Condensed","Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--sign);outline-offset:-3px}
+@media(min-width:900px){body{grid-template:100%/minmax(0,1fr) 430px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#map{position:relative;background:var(--sky);color:#fff;overflow:hidden}
+#map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#map h1{position:absolute;left:16px;top:12px;margin:0;font-size:17px;font-weight:700;pointer-events:none}
+#btns{position:absolute;right:12px;top:10px;display:flex;gap:8px}#btns button{min-height:44px;padding:0 18px;border-radius:22px;background:#ffd500;color:#12161b;font-weight:700}#btns #all{background:#12161b;color:#fff}#btns button:disabled{opacity:.6}
+#msg{position:absolute;right:12px;top:60px;max-width:70%;margin:0;padding:6px 12px;border-radius:8px;background:#12161b;font-size:14px}#msg:empty{display:none}
+#info{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);background:#12161b;border-radius:8px;padding:8px 14px 9px;pointer-events:none}
+#info b{display:block;color:var(--sign);font-size:30px;line-height:1.1;font-weight:700}
+#info span{font-size:14px}
+</style>
+<section id="map" aria-label="飛行ルートの地図"><canvas id="globe"></canvas><h1>みんなのフライト</h1><div id="btns"><button id="upd">今日だけ更新</button><button id="all">全員</button></div><p id="msg" role="status"></p><div id="info" role="status"><span>読み込み中…</span></div></section>
+
+<style>
+main{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+#tabs button{height:50px;font-weight:700;color:var(--dim);box-shadow:inset 0 0 0 var(--ok)}
+#tabs [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--ok)}
+#who{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none}
+#who[hidden]{display:none}
+#who button{flex:none;height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);font-size:15px;white-space:nowrap}
+#who [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#list{overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#list h2{position:sticky;top:0;margin:0;padding:8px 16px;font-size:14px;font-weight:700;background:var(--bg);color:var(--dim);border-bottom:1px solid var(--line);z-index:1}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:left;padding:11px 16px 12px;border-bottom:1px solid var(--line)}
+.f[aria-pressed=true]{background:light-dark(#e8f1fb,#17293f)}
+.f b{font-size:23px;font-weight:700;line-height:1.2}
+.f .r{text-align:right;font-size:15px;font-weight:600;color:var(--dim);align-self:center}
+.f p{margin:1px 0 0;font-size:14px;color:var(--dim);grid-column:1/-1}
+.f p.w{color:var(--ink);font-size:15px;margin-top:4px}
+.f p.w span{margin-right:12px;white-space:nowrap}
+.f .bad{color:var(--bad)}.f.x b{text-decoration:line-through}
+.me{background:var(--sign);color:#12161b;border-radius:4px;padding:1px 7px;font-size:13px;font-weight:700}
+.none{padding:32px 16px;color:var(--dim)}
+</style>
+<main>
+<nav id="tabs" aria-label="表示する便"><button data-t="friends">友達</button><button data-t="mine">自分</button><button data-t="past">過去の記録</button></nav>
+<div id="who" aria-label="友達で絞り込む"></div>
+<div id="list"></div>
+</main>
+
+<style>
+#gate{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:var(--sky);color:#fff}
+#gate[hidden]{display:none}#gate h2{margin:0;font-size:26px}#gate p{margin:0;max-width:24em}
+#gate button{min-height:52px;padding:0 28px;border-radius:26px;background:#ffd500;color:#12161b;font-weight:700;font-size:17px}#gate button[hidden]{display:none}
+#out{display:block;margin:20px auto 0;min-height:44px;padding:0 16px;color:var(--dim);text-decoration:underline}
+</style>
+<div id="gate"><h2>みんなのフライト</h2><p id="why" role="status">読み込み中…</p><button id="in" hidden>Googleでログイン</button></div>
+
+<script src="d3-array.min.js"></script>
+<script src="d3-geo.min.js"></script>
+<script src="topojson-client.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cv=$('#globe'), ctx=cv.getContext('2d'), still=matchMedia('(prefers-reduced-motion:reduce)');
+let D, land, tab='friends', who='', rows=[], sel=null, hue={}, rot=[-138,-32], zoom=1.5, W=0, H=0, anim=0;
+const now=()=>Date.now()/60000;
+const wd='日月火水木金土';
+const day=d=>{const[y,m,n]=d.split('-').map(Number);return `${y!==new Date().getFullYear()?y+'年':''}${m}月${n}日（${wd[new Date(y,m-1,n).getDay()]}）`};
+const city=c=>D.airports[c][2], at=c=>D.airports[c].slice(0,2);
+const left=f=>{if(f.x)return'欠航';const t=f.s-now();if(t<=0)return'飛行中';const h=t/60;return h<1?`あと${Math.ceil(t)}分`:h<48?`あと${Math.floor(h)}時間`:`あと${Math.floor(h/24)}日`};
+const color=(n,l)=>`hsl(${hue[n]??50} 80% ${l}%)`;
+const same=f=>tab==='friends'&&D.mine.some(m=>m.f===f.f&&m.d===f.d);
+
+/* 地図 */
+const proj=d3.geoOrthographic().precision(.4), path=d3.geoPath(proj,ctx);
+const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+let pal={}; const colors=()=>pal={sea:css('--sea'),land:css('--land')};
+function draw(){
+  if(!land||!W)return;
+  const r=Math.min(W,H)*.46*zoom;
+  proj.scale(r).translate([W/2,H*.43]).rotate(rot);
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.clearRect(0,0,W,H);
+  ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=pal.sea;ctx.fill();
+  ctx.beginPath();path(land);ctx.fillStyle=pal.land;ctx.fill();
+  const seen=new Set(), used=new Set();
+  ctx.lineCap='round';
+  for(const f of rows){
+    used.add(f.a).add(f.b); const k=f.a+f.b+(f.w?.[0]??''); if(seen.has(k)||f===sel)continue; seen.add(k);
+    ctx.beginPath();path({type:'LineString',coordinates:[at(f.a),at(f.b)]});
+    ctx.strokeStyle=tab==='friends'?color(f.w[0],78):tab==='mine'?'#ffd500':'#fff';
+    ctx.globalAlpha=sel?.15:(rows.length>60?.5:.9);ctx.lineWidth=rows.length>60?1.2:2;ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  const c=[-rot[0],-rot[1]], front=p=>d3.geoDistance(p,c)<1.5;
+  for(const a of used){const p=at(a);if(!front(p))continue;const[x,y]=proj(p);ctx.beginPath();ctx.arc(x,y,2.2,0,7);ctx.fillStyle='#fff';ctx.fill()}
+  for(const f of rows)if(f.s<=now()&&f.e>now()&&!f.x)plane(f);
+  if(sel){
+    ctx.beginPath();path({type:'LineString',coordinates:[at(sel.a),at(sel.b)]});ctx.strokeStyle='#ffd500';ctx.lineWidth=3.5;ctx.stroke();
+    ctx.font='700 17px "Barlow Semi Condensed",sans-serif';ctx.textAlign='center';
+    for(const a of new Set([sel.a,sel.b])){const p=at(a);if(!front(p))continue;const[x,y]=proj(p);
+      ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#ffd500';ctx.fill();
+      ctx.lineWidth=4;ctx.strokeStyle='#062c5a';ctx.strokeText(a,x,y-11);ctx.fillStyle='#fff';ctx.fillText(a,x,y-11)}
+  }
+}
+function plane(f){
+  const g=d3.geoInterpolate(at(f.a),at(f.b)),t=(now()-f.s)/(f.e-f.s),p=g(t);
+  if(d3.geoDistance(p,[-rot[0],-rot[1]])>1.5)return;
+  const[x,y]=proj(p),q=proj(g(Math.min(1,t+.01)));
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(q[1]-y,q[0]-x));ctx.fillStyle='#ffd500';ctx.beginPath();
+  for(const[a,b]of[[11,0],[3,-2],[-2,-10],[-5,-10],[-2,-2],[-7,-2],[-9,-5],[-11,-5],[-9,0],[-11,5],[-9,5],[-7,2],[-2,2],[-5,10],[-2,10],[3,2]])ctx.lineTo(a,b);
+  ctx.fill();ctx.restore();
+}
+function fly(to,z){
+  cancelAnimationFrame(anim);
+  const a=rot.slice(),z0=zoom,t0=performance.now(),dx=((to[0]-a[0]+540)%360+360)%360-180;
+  const step=t=>{let k=still.matches?1:Math.min(1,Math.max(0,(t-t0)/600));k=1-(1-k)**3;
+    rot=[a[0]+dx*k,a[1]+(to[1]-a[1])*k];zoom=z0+(z-z0)*k;draw();if(k<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+const focus=f=>{const m=d3.geoInterpolate(at(f.a),at(f.b))(.5),d=d3.geoDistance(at(f.a),at(f.b));fly([-m[0],-m[1]],Math.max(1.05,Math.min(7,1.45/Math.max(.2,d))))};
+const pts=new Map();
+cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY])});
+cv.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p)return;const n=[e.offsetX,e.offsetY];
+  if(pts.size===2){const o=[...pts].find(([i])=>i!==e.pointerId)[1],g=q=>Math.hypot(q[0]-o[0],q[1]-o[1]);setZoom(zoom*g(n)/Math.max(1,g(p)))}
+  else{const k=57.3/proj.scale();rot=[rot[0]+(n[0]-p[0])*k,Math.max(-85,Math.min(85,rot[1]-(n[1]-p[1])*k))]}
+  pts.set(e.pointerId,n);draw()});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>pts.delete(e.pointerId));
+const setZoom=z=>zoom=Math.max(.9,Math.min(14,z));
+cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.002));draw()},{passive:false});
+new ResizeObserver(()=>{W=cv.clientWidth;H=cv.clientHeight;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;draw()}).observe(cv);
+
+/* 一覧 */
+const all=()=>tab==='past'?D.past:(tab==='mine'?D.mine:D.friends).filter(f=>f.e>now());
+const shift=o=>o>0?`（+${o}日）`:o<0?`（${o}日）`:'';
+function item(f,i){
+  const route=`<b>${esc(f.a)} → ${esc(f.b)}</b>`, names=`${esc(city(f.a))} → ${esc(city(f.b))}`;
+  if(tab==='past')return `<button class="f" data-i="${i}" aria-pressed="false">${route}<span class="r n">${esc(f.f)}</span><p>${names}</p>${f.n?`<p class="bad">${esc(f.n)}</p>`:''}</button>`;
+  return `<button class="f${f.x?' x':''}" data-i="${i}" aria-pressed="false">${route}<span class="r${f.x?' bad':''}">${left(f)}</span><p><span class="n">${esc(f.f)}　${f.t} – ${f.u}${shift(f.o)}</span></p><p>${names}</p>${tab==='friends'?`<p class="w">${f.w.map(n=>`<span><i class="dot" style="background:${color(n,48)}"></i>${esc(n)}</span>`).join('')}${same(f)?'<em class="me" style="font-style:normal">自分も同じ便</em>':''}</p>`:''}</button>`;
+}
+function info(){
+  const f=sel??(tab==='past'?null:rows.filter(r=>!r.x).sort((a,b)=>a.s-b.s)[0]);
+  $('#info').innerHTML=tab==='past'&&!sel?`<b>${D.past.length}便</b><span>${D.past.at(-1).d.slice(0,4)}年からの記録</span>`
+   :f?`<b>${esc(f.a)} → ${esc(f.b)}</b><span>${sel?'':'次の便　'}${esc(f.f)}　${day(f.d)}${f.s?'　'+left(f):''}</span>`:'<span>これからの便はありません</span>';
+}
+function render(){
+  for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
+  $('#who').hidden=tab!=='friends';
+  for(const b of $('#who').children)b.setAttribute('aria-pressed',b.dataset.w===who);
+  sel=null;rows=all();if(tab==='friends'&&who)rows=rows.filter(f=>f.w.includes(who));
+  let h='',g='';
+  rows.forEach((f,i)=>{const k=tab==='past'?f.d:f.d;if(k!==g){g=k;h+=`<h2>${day(k)}</h2>`}h+=item(f,i)});
+  $('#list').innerHTML=(h||'<p class="none">これからの便はありません。</p>')+'<button id="out">ログアウト</button>';$('#list').scrollTop=0;
+  info();draw();
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;render();if(tab!=='friends'&&rows[0])fly([-138,-32],1.5)}};
+$('#who').onclick=e=>{const b=e.target.closest('button');if(b){who=b.dataset.w;render();b.scrollIntoView({inline:'center',block:'nearest'});if(who&&rows[0])focus(rows[0])}};
+$('#list').onclick=e=>{if(e.target.id==='out')return leave();const b=e.target.closest('.f');if(!b)return;const f=rows[b.dataset.i],off=sel===f;
+  $('#list [aria-pressed=true]')?.setAttribute('aria-pressed','false');sel=off?null:f;b.setAttribute('aria-pressed',!off);info();off?draw():focus(f)};
+addEventListener('claude:export',e=>e.detail.setRows('#list',rows.map(f=>({日付:f.d,便名:f.f,出発:f.a,到着:f.b,時刻:f.t?`${f.t}–${f.u}`:'',友達:(f.w||[]).join('、')}))));
+const theme=()=>{colors();draw()};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+const show=d=>get('land.json').then(l=>{
+  D=d;for(const l of[d.friends,d.mine])l.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);land=topojson.feature(l,l.objects.land);
+  const c={};for(const f of D.friends)for(const n of f.w)c[n]=(c[n]||0)+1;
+  const names=Object.keys(c).sort((a,b)=>c[b]-c[a]);names.forEach((n,i)=>hue[n]=(i*137.5+200)%360);
+  $('#who').innerHTML=`<button data-w="">全員</button>`+names.map(n=>`<button data-w="${esc(n)}"><i class="dot" style="background:${color(n,48)}"></i>${esc(n)}</button>`).join('');
+  colors();render();document.fonts?.ready.then(draw);
+  if(d.updated&&!busy)say(`${new Date(d.updated*1000).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})} 更新`);
+}).catch(()=>$('#info').innerHTML='<span>データを読み込めませんでした。開き直してください。</span>');
+const say=t=>$('#msg').textContent=t, down='MacBookにつながりません。電源とWi-Fiを確認してください。';
+let F, db, user, busy=null, timer=0, stops=[], leave=()=>{};
+const V='https://www.gstatic.com/firebasejs/13.5.1/';
+const gate=(t,btn)=>{$('#gate').hidden=!t;$('#why').textContent=t||'';$('#in').hidden=!btn};
+const lock=on=>{$('#upd').disabled=$('#all').disabled=on;$('#upd').textContent=on?'更新中…':'今日だけ更新'};
+const done=t=>{clearTimeout(timer);busy=null;lock(false);say(t)};
+const fresh=()=>{clearTimeout(timer);timer=setTimeout(()=>done('MacBookから返事がありません。電源とネットを確認してください。'),busy.go?300000:90000)};
+async function ask(mode){
+  if(busy||!user)return;
+  if(!navigator.onLine)return say('スマホがネットにつながっていません。');
+  busy={id:crypto.randomUUID()};lock(true);say('MacBookに依頼しました');fresh();
+  try{await F.setDoc(F.doc(db,'app','request'),{id:busy.id,mode,at:Math.floor(Date.now()/1000)})}catch(e){done('依頼を送れませんでした。（'+(e.code||e.message)+'）')}
+}
+function status(s){
+  if(!busy||s.id!==busy.id)return;
+  if(s.running){busy.go=1;say(s.step||'更新中');fresh()}
+  else if(s.error)done('更新できませんでした：'+s.error);
+  else done(D?`更新しました（追加${D.added||0}・変更${D.changed||0}・削除${D.removed||0}）`:'更新しました');
+}
+const denied=e=>{for(const f of stops)f();stops=[];gate(e.code==='permission-denied'?`${user?.email||'このアカウント'} では見られません。`:'読み込めませんでした。（'+e.code+'）',true)};
+$('#upd').onclick=()=>ask('today');$('#all').onclick=()=>ask('all');
+(async()=>{
+  const[{initializeApp},A,S,c]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js'),get('config.json')]);
+  F=S;const app=initializeApp(c),auth=A.getAuth(app);
+  db=S.initializeFirestore(app,{localCache:S.persistentLocalCache()});   // 最後に見たデータはスマホに残り、電波がなくても見られる
+  $('#in').onclick=async()=>{try{const g=new A.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(auth,g)}catch(e){gate('ログインできませんでした。（'+(e.code||e.message)+'）',true)}};
+  leave=async()=>{for(const f of stops)f();stops=[];await A.signOut(auth);await S.terminate(db);await S.clearIndexedDbPersistence(db).catch(()=>{});location.reload()};
+  A.onAuthStateChanged(auth,u=>{
+    for(const f of stops)f();stops=[];user=u;
+    if(!u)return gate('自分のGoogleアカウントでログインしてください。',true);
+    gate('データを読み込んでいます…');
+    stops=[S.onSnapshot(S.doc(db,'app','data'),d=>{
+        if(d.exists())show(JSON.parse(d.data().json)).then(()=>gate(''));
+        else if(!d.metadata.fromCache)gate('まだデータがありません。MacBookのプログラムを動かすと、ここに出ます。');
+      },denied),
+      S.onSnapshot(S.doc(db,'app','status'),d=>d.exists()&&status(d.data()),()=>{})];
+  });
+})().catch(e=>gate('準備できませんでした。ネットの接続を確認して、開き直してください。'));
+setInterval(()=>{if(D){info();draw()}},60000);
+}
+</script>
+</body></html>
