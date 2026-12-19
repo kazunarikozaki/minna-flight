@@ -24,7 +24,7 @@ const head=(a,b)=>{const[x,y,u,v]=[a[0],a[1],b[0],b[1]].map(q=>q*R);return Math.
 /* ---- 部品 ---- */
 const PLANE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.500 21v-0h2l4.500-7.500h5a1.500 1.500 0 0 0 0-3h-5L10.500 3h-2l2.300 7.500H6L4.300 8H3l1 4-1 4h1.300L6 13.500h4.800z"/></svg>';
 const icon=n=>ICON[n]||ICON[Object.keys(ICON).find(k=>k.startsWith(n+' ')||n.startsWith(k+' '))];
-const av=n=>{const i=icon(n);return `<span class="av" style="--c:hsl(${hue[n]??210} 55% 42%)${i?`;background-image:url(${i});--c:none`:''}">${i?'':esc([...n][0]||'?')}</span>`};
+const av=n=>{const i=icon(n);return `<span class="av" style="--r:${n==='自分'?'#e8cf6a':`hsl(${Math.round(hue[n]??50)} 42% 72%)`};--c:hsl(${hue[n]??210} 30% 40%)${i?`;background-image:url(${i});--c:none`:''}">${i?'':esc([...n][0]||'?')}</span>`};
 const logo=f=>`<img class="lg" src="https://www.gstatic.com/flights/airline_logos/70px/${encodeURIComponent(code(f))}.png" alt="" loading="lazy" referrerpolicy="no-referrer" data-c="${esc(code(f))}">`;
 addEventListener('error',e=>{const t=e.target;if(t.classList?.contains('lg')){const s=document.createElement('span');s.className='lg';s.textContent=t.dataset.c;t.replaceWith(s)}},true);
 const plus=o=>o?`<sup>${o>0?'+':'−'}${Math.abs(o)}日</sup>`:'';
@@ -94,8 +94,8 @@ $('#list').onclick=e=>{const t=e.target;
   const b=t.closest('[data-i]');if(b)open(rows[b.dataset.i])};
 
 /* ---- シートの上げ下げ ---- */
-let snap='half';const sheet=$('#sheet'),H=()=>innerHeight-58,size={peek:()=>126,half:()=>Math.round(H()*.52),full:()=>H()-40};
-function setSnap(s){snap=s;sheet.classList.toggle('full',s==='full');document.documentElement.style.setProperty('--h',size[s]()+'px')}
+let snap='half',recenter=()=>{};const sheet=$('#sheet'),H=()=>innerHeight-58,size={peek:()=>126,half:()=>Math.round(H()*.52),full:()=>H()-40};
+function setSnap(s){snap=s;sheet.classList.toggle('full',s==='full');document.documentElement.style.setProperty('--h',size[s]()+'px');recenter()}
 let T=null;
 const begin=(x,y)=>T={x,y,h:sheet.offsetHeight,m:null,l:y,v:0,t:performance.now()};
 function moveTo(x,y,e){if(!T||wide.matches)return;const dy=y-T.y,dx=x-T.x;
@@ -117,7 +117,7 @@ const PHOTO={version:8,projection:{type:'globe'},glyphs:'https://tiles.openfreem
  sky:{'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,.9,7,0]},
  sources:{sat:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:14,attribution:'<a href="https://s2maps.eu">Sentinel-2 cloudless 2020 by EOX</a>（Copernicus Sentinel data 2020）'},
   omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
- layers:[{id:'bg',type:'background',paint:{'background-color':'#0b1a33'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-min':.04,'raster-contrast':.08,'raster-saturation':.1}},
+ layers:[{id:'bg',type:'background',paint:{'background-color':'#0b1a33'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-min':.04,'raster-contrast':.04,'raster-saturation':-.25}},
   {id:'road',type:'line',source:'omt','source-layer':'transportation',minzoom:8,filter:['in',['get','class'],['literal',['motorway','trunk','primary']]],paint:{'line-color':'#ffe9b0','line-opacity':.45,'line-width':['interpolate',['linear'],['zoom'],8,.5,14,3]}},
   {id:'rwy',type:'line',source:'omt','source-layer':'aeroway',minzoom:10,filter:['==',['get','class'],'runway'],paint:{'line-color':'#fff','line-opacity':.7,'line-width':['interpolate',['exponential',1.6],['zoom'],10,1,15,18]}},
   {id:'bd',type:'line',source:'omt','source-layer':'boundary',filter:['all',['==',['get','admin_level'],2],['!=',['get','maritime'],1]],paint:{'line-color':'#fff','line-opacity':.35,'line-width':.8}},
@@ -144,9 +144,9 @@ function layers(){
 function draw(){
   if(!ready||!D)return;
   const out=[],used=new Map(),seen=new Set();
-  for(const f of rows){if(!D.airports[f.a]||!D.airports[f.b])continue;const near=tab!=='friends'||who||f.s<now()+2880,n=f.w?.[0]||'',k=f.a+f.b+n;
+  for(const f of rows){if(!D.airports[f.a]||!D.airports[f.b])continue;const near=tab!=='friends'||who||f.s<now()+2880,n=(tab==='friends'&&who)||f.w?.[0]||'',k=f.a+f.b+n;
     if(seen.has(k))continue;seen.add(k);if(!sel){used.set(f.a,0);used.set(f.b,0)}
-    out.push(geo('LineString',arc(at(f.a),at(f.b)),{c:tab==='friends'?`hsl(${Math.round(hue[n]??50)},90%,70%)`:tab==='mine'?'#ffd500':'#9fd0ff',w:near&&tab!=='past'?2.4:1.2,o:sel?.12:near&&tab!=='past'?.95:.4}))}
+    out.push(geo('LineString',arc(at(f.a),at(f.b)),{c:tab==='friends'?`hsl(${Math.round(hue[n]??50)},42%,72%)`:tab==='mine'?'#e8cf6a':'#a9c3da',w:near&&tab!=='past'?2.2:1.1,o:sel?.12:near&&tab!=='past'?.9:.38}))}
   if(sel){used.set(sel.a,1);used.set(sel.b,1)}
   map.getSource('rt').setData(fc(out.reverse()));
   map.getSource('sel').setData(fc(sel?[geo('LineString',arc(at(sel.a),at(sel.b)))]:[]));
@@ -157,27 +157,33 @@ function draw(){
   if(tab==='past')return;
   const add=(p,f,names,txt,cls,off)=>{const e=document.createElement('button');e.className='pin '+cls;e.setAttribute('aria-label',names.join('、')+' '+f.f);e.innerHTML=`<div class="set">${names.slice(0,3).map(av).join('')}</div><span>${txt}</span>`;e.onclick=v=>{v.stopPropagation();open(f,1)};pins.push(new maplibregl.Marker({element:e,anchor:'bottom',offset:[0,off],opacityWhenCovered:'0'}).setLngLat(p).addTo(map))};
   for(const f of up)add(pos(f),f,f.w,esc(f.f),'air',-16);
-  if(!sel){const g=[];   // これから24時間の便。近くの空港どうしは1つにまとめる
-    for(const f of rows.filter(f=>!f.x&&f.s>now()&&f.s<now()+1440).sort((a,b)=>a.s-b.s)){const k=g.find(l=>ang(at(l[0].a),at(f.a))<.1);k?k.push(f):g.push([f])}
-    for(const l of g)add(at(l[0].a),l[0],[...new Set(l.flatMap(f=>f.w))],left(l[0]).replace('あと',''),'',-6)}
+  if(!sel){const g=[],put=new Set(up.flatMap(f=>f.w));   // これから24時間の便。1人につき、次に乗る便の空港1か所だけ。近くの空港どうしは1つにまとめる
+    for(const f of rows.filter(f=>!f.x&&f.s>now()&&f.s<now()+1440).sort((a,b)=>a.s-b.s)){const who_=f.w.filter(n=>!put.has(n));if(!who_.length)continue;for(const n of who_)put.add(n);
+      const k=g.find(l=>ang(at(l.f.a),at(f.a))<.1);k?k.w.push(...who_):g.push({f,w:who_})}
+    for(const l of g)add(at(l.f.a),l.f,l.w,left(l.f).replace('あと',''),'',-6)}
 }
 // 見えている部分の広さから、地球の大きさ（ズーム）を決める
-const inset=()=>wide.matches?{left:400,top:0,right:0,bottom:0}:{left:0,right:0,top:70,bottom:58+size.half()};
+const inset=()=>wide.matches?{left:400,top:0,right:0,bottom:0}:{left:0,right:0,top:70,bottom:58+size[snap==='full'?'half':snap]()};
 const room=()=>{const p=inset();return Math.min(innerWidth-p.left-p.right,innerHeight-p.top-p.bottom)};
 const zoomFor=(r,lat)=>Math.log2(r*2*Math.PI*Math.cos(lat*R)/512);
+// 今の見え方（全体・選んだ便・自分で動かした）を覚えておき、一覧の高さが変わったら真ん中に直す
+let view=null;
 function fit(l){
+  view=()=>fit(l);
   l=l.filter(f=>D.airports[f.a]&&D.airports[f.b]);if(!map||!l.length)return;
   const pts=l.flatMap(f=>[at(f.a),at(f.b),mid(at(f.a),at(f.b),.5)]),v=pts.map(vec).reduce((s,p)=>s.map((c,i)=>c+p[i])),n=Math.hypot(...v);
   const c=n<.2*pts.length?pts.at(-1):[Math.atan2(v[1],v[0])/R,Math.atan2(v[2],Math.hypot(v[0],v[1]))/R];c[1]=Math.max(-65,Math.min(65,c[1]));
   const w=Math.max(.01,...pts.map(p=>ang(c,p))),z=w>1.4?zoomFor(room()*.5,c[1]):zoomFor(room()*.36/Math.sin(w),c[1]);
   map.flyTo({center:c,zoom:Math.min(8.5,z),padding:inset(),duration:900})}
-const base=()=>zoomFor((wide.matches?.46:.56)*room(),28);
-function home(){map?.flyTo({center:[138,28],zoom:base(),padding:inset(),bearing:0,pitch:0,duration:900})}
+const base=()=>{const p=inset();return zoomFor(wide.matches?.46*room():Math.min(.47*innerWidth,.56*(innerHeight-p.top-p.bottom)),28)};
+function home(){view=home;map?.flyTo({center:[138,28],zoom:base(),padding:inset(),bearing:0,pitch:0,duration:900})}
 $('#home').onclick=home;
 $('#mode').onclick=()=>{mode=mode==='photo'?'map':'photo';ready=false;map.setStyle(mode==='photo'?PHOTO:'https://tiles.openfreemap.org/styles/liberty',{diff:false,transformStyle:(_,s)=>({...s,projection:{type:'globe'},layers:s.layers.map(l=>l.layout?.['text-field']&&/name/.test(JSON.stringify(l.layout['text-field']))?{...l,layout:{...l.layout,'text-field':ja}}:l)})});say(mode==='photo'?'衛星写真':'地図');clearTimeout(say.t);say.t=setTimeout(()=>say(''),1500)};
 try{
   map=new maplibregl.Map({container:'map',style:PHOTO,center:[138,28],zoom:base(),maxPitch:60,attributionControl:false,localIdeographFontFamily:'"Zen Kaku Gothic New","Noto Sans CJK JP",sans-serif',fadeDuration:100});
   map.setPadding(inset());map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
+  view=home;for(const t of['dragstart','zoomstart','rotatestart'])map.on(t,e=>{if(e.originalEvent)view=null});
+  recenter=()=>{if(snap==='full'&&!wide.matches)return;view?view():map.easeTo({padding:inset(),duration:500})};
   map.on('style.load',layers);map.on('click',()=>{if(!wide.matches&&snap==='full')setSnap('half')});map.once('idle',()=>document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
 }catch(e){console.error(e)}
 setInterval(()=>{if(!D||document.hidden)return;if(snap!=='full'&&!T)render(false);else draw()},60000);

@@ -23,10 +23,10 @@ b,.n,time{font-family:"Barlow Semi Condensed","Zen Kaku Gothic New",sans-serif;f
 #upd.on svg{animation:spin 1.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #msg{position:absolute;left:12px;right:72px;top:calc(12px + env(safe-area-inset-top));margin:0;z-index:3;justify-self:start;width:fit-content;max-width:calc(100% - 84px);padding:8px 14px;border-radius:10px;background:#0d1724;color:#fff;font-size:14px}#msg:empty{display:none}
 /* 地図の上の友達 */
-.pin{display:grid;justify-items:center;cursor:pointer}.pin .av{box-shadow:0 0 0 2px #fff}
+.pin{display:grid;justify-items:center;cursor:pointer}.pin .av{box-shadow:0 0 0 1.5px #06101f}
 .pin .set{display:flex}.pin .set .av+.av{margin-left:-14px}
 .pin>span{margin-top:-5px;background:#0d1724;color:#fff;border-radius:7px;padding:0 7px;font:600 13px/19px "Barlow Semi Condensed","Zen Kaku Gothic New",sans-serif;position:relative}.pin.air>span{background:var(--sign);color:#0d1724}
-.av{display:inline-grid;place-items:center;flex:none;width:var(--s,36px);height:var(--s,36px);border-radius:50%;background:var(--c,#445) center/cover;color:#fff;font-weight:700;font-size:calc(var(--s,36px)*.42);overflow:hidden}
+.av{display:inline-grid;place-items:center;flex:none;width:var(--s,36px);height:var(--s,36px);border-radius:50%;background:var(--c,#445) center/cover no-repeat;border:max(2px,calc(var(--s,36px)*.06)) solid var(--r,transparent);color:#fff;font-weight:700;font-size:calc(var(--s,36px)*.42);overflow:hidden}
 /* 下のシート */
 #sheet{position:absolute;left:0;right:0;bottom:var(--nav);height:var(--h);z-index:4;background:var(--bg);border-radius:20px 20px 0 0;display:flex;flex-direction:column;transition:height .28s cubic-bezier(.2,.8,.2,1);overflow:hidden}
 #sheet.drag{transition:none}
@@ -102,5 +102,5 @@ dialog .sub{display:flex;justify-content:space-between}dialog .sub button{min-he
  <div class="sub"><button id="out">ログアウト</button><button id="cl">閉じる</button></div></dialog>
 <div id="gate"><img src="icon-192.png" alt=""><h1>みんなのフライト</h1><p id="why" role="status">読み込み中…</p><button id="in" hidden>Googleでログイン</button></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=7"></script>
 </body></html>
