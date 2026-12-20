@@ -209,7 +209,7 @@ async function ask(m){
 function status(s){last=s;if(!busy||s.id!==busy.id)return;
   if(s.running){busy.go=1;say(s.step||'更新中');fresh()}
   else if(s.error)done('更新できませんでした：'+s.error);
-  else done(D?`更新しました（追加${D.added||0}・変更${D.changed||0}・削除${D.removed||0}）`:'更新しました')}
+  else done(D?`更新しました（追加${D.added||0}・変更${D.changed||0}・削除${D.removed||0}）${D.lost?.length?`。${D.lost.join('、')}は読めなかったので前のままです`:''}`:'更新しました')}
 function data(d){D=d;if(sel){const n=[...D.friends,...D.mine].find(f=>f.f===sel.f&&f.d===sel.d&&f.a===sel.a);if(n)sel=n}render(false);gate('')}
 const denied=e=>{for(const f of stops)f();stops=[];gate(e.code==='permission-denied'?`${user?.email||'このアカウント'} では見られません。`:'読み込めませんでした。（'+e.code+'）',true)};
 async function start(){
